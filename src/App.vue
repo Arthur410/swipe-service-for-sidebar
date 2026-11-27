@@ -1,116 +1,99 @@
 <template>
-  <div class="main">
-    <div class="main-page">
-      <main class="main-page_content">
-        <div class="sidebar"
-             style="transition: all .2s linear"
-             ref="sidebar"
-             @touchstart="touchStart($event)"
-             @touchend="touchEnd($event)"
-             @touchmove="touchMove($event)">
-          <button style="background:#2654ac; padding: 5px; color:#fff;" class="toggler" @click="toggleSidebar($event)">X</button>
-        </div>
-      </main>
+  <main class="demo">
+    <div
+      class="sidebar"
+      :class="{ 'sidebar--dragging': displacement !== null }"
+      :style="sidebarStyle"
+      @touchstart.passive="touchStart"
+      @touchmove.passive="touchMove"
+      @touchend="touchEnd"
+      @touchcancel="cancelGesture"
+    >
+      <aside id="demo-sidebar" ref="panel" class="sidebar__panel" :aria-hidden="!isSidebarOpened">
+        Боковая панель
+      </aside>
+      <button
+        class="sidebar__toggle"
+        type="button"
+        aria-controls="demo-sidebar"
+        :aria-expanded="isSidebarOpened"
+        @click="toggleSidebar"
+      >
+        {{ isSidebarOpened ? 'Закрыть' : 'Открыть' }}
+      </button>
     </div>
-  </div>
+  </main>
 </template>
 
 <script>
-import 'bootstrap/dist/css/bootstrap.css'
-import Swipeable from './services/swipeDetect'
+import Swipeable, { sidebarOffset } from "./services/swipeDetect.mjs";
 
 export default {
-  name: 'App',
+  name: "App",
   data() {
     return {
-      swipeable: new Swipeable({offset: 2}),
-      currentPosition: 0,
-      isSidebarOpened: true,
+      swipeable: new Swipeable(),
+      displacement: null,
+      panelWidth: 0,
+      isSidebarOpened: true
+    };
+  },
+  computed: {
+    sidebarStyle() {
+      const base = this.isSidebarOpened ? "0%" : "-100%";
+      const offset = this.displacement ?? 0;
+      return { transform: `translateX(calc(${base} + ${offset}px))` };
     }
   },
+  mounted() {
+    window.addEventListener("resize", this.cancelGesture);
+  },
+  beforeDestroy() {
+    window.removeEventListener("resize", this.cancelGesture);
+  },
   methods: {
-    handleLeftTouch(e, x) {
-      const blockInstance = e.target;
-      const blockInstanceWidth = blockInstance.offsetWidth
-
-      if (x + this.currentPosition > 0) {
-        blockInstance.style.left = `0`
-      } else if (Math.abs(x + this.currentPosition) >  blockInstanceWidth / 2) {
-        blockInstance.style.left = `-${blockInstance.offsetWidth}px`
-        this.isSidebarOpened = false;
-      } else {
-        blockInstance.style.left = `${x + this.currentPosition}px`
-        console.log('свайп на ', x, 'px влево')
-      }
-    },
-    
-    handleRightTouch(e, x) {
-      const blockInstance = e.target;
-      if (x + this.currentPosition > 0) {
-        blockInstance.style.left = `0`
+    touchStart(event) {
+      if (event.touches.length !== 1) {
+        this.cancelGesture();
         return;
       }
-      blockInstance.style.left = `${x + this.currentPosition}px`
-      console.log('свайп на ', x, 'px вправо')
-    },
-    
-    touchStart(e) {
-      this.swipeable.touchStart(e)
-    },
-    
-    touchMove(e) {
-      this.swipeable.touchMove(e, {onLeft: this.handleLeftTouch, onRight: this.handleRightTouch})
-    },
-    
-    touchEnd(e) {
-      this.currentPosition = parseInt(e.target.style.left, 10)
-      this.swipeable.touchEnd(e)
-    },
-    
-    toggleSidebar(e) {
-      const sidebarNode = e.target.offsetParent
 
-      if (this.isSidebarOpened) {
-        sidebarNode.style.left = `-${sidebarNode.offsetWidth}px`
-        this.isSidebarOpened = false;
-      } else {
-        sidebarNode.style.left = "0";
-        this.currentPosition = 0;
-        this.isSidebarOpened = true;
+      this.panelWidth = this.$refs.panel.getBoundingClientRect().width;
+      this.swipeable.start(event.touches[0]);
+    },
+    touchMove(event) {
+      if (event.touches.length !== 1) {
+        this.cancelGesture();
+        return;
+      }
+
+      const dx = this.swipeable.move(event.touches[0]);
+      if (dx !== null) {
+        this.displacement = sidebarOffset(this.isSidebarOpened, dx, this.panelWidth);
       }
     },
+    touchEnd(event) {
+      for (const touch of Array.from(event.changedTouches)) {
+        const dx = this.swipeable.end(touch);
+        if (dx === null) continue;
+
+        const offset = sidebarOffset(this.isSidebarOpened, dx, this.panelWidth);
+        const position = (this.isSidebarOpened ? 0 : -this.panelWidth) + offset;
+        if (this.displacement !== null && event.cancelable) event.preventDefault();
+        this.isSidebarOpened = position > -this.panelWidth / 2;
+        break;
+      }
+
+      if (event.touches.length === 0) this.cancelGesture();
+    },
+    cancelGesture() {
+      this.swipeable.cancel();
+      this.displacement = null;
+    },
+    toggleSidebar() {
+      this.cancelGesture();
+      this.isSidebarOpened = !this.isSidebarOpened;
+    }
   }
-}
+};
 </script>
-
-<style>
-@import './styles/reset.css';
-
-.main-page_content {
-  display: flex;
-  width: 100%;
-}
-
-.sidebar {
-  width: 50%;
-  position: fixed;
-  top: 0;
-  left: 0;
-  height: 100vh;
-  z-index: 10000000000;
-  background: #2654ac;
-}
-
-.toggler {
-  top: 0;
-  position: relative;
-  right: -100%;
-  z-index: 100000000001;
-}
-
-.main-page {
-  width:100%;
-  height:100%;
-  background: darkgrey;
-}
-</style>

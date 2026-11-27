@@ -1,0 +1,47 @@
+@import "./reset.css";
+
+.demo {
+  min-height: 100vh;
+  background: darkgrey;
+}
+
+.sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 50%;
+  touch-action: pan-y pinch-zoom;
+  transition: transform 200ms ease;
+}
+
+.sidebar--dragging {
+  transition: none;
+}
+
+.sidebar__panel {
+  width: 100%;
+  height: 100%;
+  padding: 16px;
+  background: #2654ac;
+  color: white;
+}
+
+.sidebar__toggle {
+  position: absolute;
+  top: 0;
+  left: 100%;
+  padding: 8px 12px;
+  background: #2654ac;
+  color: white;
+  font: inherit;
+}
+
+.sidebar__toggle:focus-visible {
+  outline: 2px solid white;
+  outline-offset: -3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar {
+    transition: none;
+  }
+}

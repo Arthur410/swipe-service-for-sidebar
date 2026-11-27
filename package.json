@@ -1,19 +1,16 @@
 {
-  "name": "banki-shop-test-task",
+  "name": "swipe-service-for-sidebar",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "scripts": {
     "serve": "vue-cli-service serve",
     "build": "vue-cli-service build",
-    "lint": "vue-cli-service lint"
+    "lint": "vue-cli-service lint --no-fix",
+    "test": "node --test"
   },
   "dependencies": {
-    "bootstrap": "^5.2.3",
-    "core-js": "^3.8.3",
-    "jquery": "^3.6.4",
-    "swiper": "^9.2.0",
-    "v-click-outside": "^3.2.0",
-    "vue": "^2.6.12"
+    "vue": "~2.7.16"
   },
   "devDependencies": {
     "@babel/core": "^7.12.16",
@@ -27,16 +24,17 @@
   "eslintConfig": {
     "root": true,
     "env": {
-      "node": true
+      "node": true,
+      "browser": true,
+      "es2020": true
     },
     "extends": [
-      "plugin:vue/vue3-essential",
+      "plugin:vue/essential",
       "eslint:recommended"
     ],
     "parserOptions": {
       "parser": "@babel/eslint-parser"
-    },
-    "rules": {}
+    }
   },
   "browserslist": [
     "> 1%",
